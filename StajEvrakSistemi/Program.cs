@@ -12,6 +12,9 @@ builder.Services.AddHttpClient();
 
 // Google Form aktarım servisini sisteme tanıtır
 builder.Services.AddScoped<IFormAktarimServisi, GoogleFormServisi>();
+// Belge okuma ve EK-17 Excel üretim servislerini sisteme tanıtır
+builder.Services.AddScoped<IBelgeOkuyucuServisi, GelismisBelgeOkuyucu>();
+builder.Services.AddScoped<IBelgeUretici, Ek17Uretici>();
 
 // Oturum (Session) süresini ve çerez güvenliğini ayarlar
 builder.Services.AddSession(options =>
