@@ -1,86 +1,179 @@
 @model List<StajEvrakSistemi.Models.StajBasvurusu>
+@{
+    ViewData["Title"] = "Yönetici Staj Başvuru Paneli";
+    string aktifSekme = ViewBag.AktifSekme ?? "tumu";
+    string arama = ViewBag.Arama ?? "";
+    string seciliStatu = ViewBag.SeciliStatu ?? "";
+    string seciliBolum = ViewBag.SeciliBolum ?? "";
+    var bolumler = ViewBag.Bolumler as List<string> ?? new List<string>();
+}
 
-<div class="container mt-5">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2>Admin Paneli - Başvuru Listesi</h2>
-        <a href="/Hesap/Cikis" class="btn btn-outline-danger">Sistemden Çıkış Yap</a>
+<div class="container-fluid px-4 py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h3 class="mb-0">Yönetici Staj Evrak ve Başvuru Paneli</h3>
+            @if (ViewBag.KullaniciOzeti != null)
+            {
+                <small class="text-muted">@ViewBag.KullaniciOzeti</small>
+            }
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="Ek17Indir" asp-route-bolum="@seciliBolum" class="btn btn-success">
+                EK-17 Excel İndir (@(ViewBag.TamamlananSayisi ?? 0) Tamamlandı)
+            </a>
+        </div>
     </div>
 
-    <!-- Başarı Bildirimi -->
     @if (TempData["Mesaj"] != null)
     {
-        <div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
-            <strong>Başarılı!</strong> @TempData["Mesaj"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+        <div class="alert alert-success alert-dismissible fade show">
+            @TempData["Mesaj"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     }
-
-    <!-- Hata Bildirimi -->
     @if (TempData["Hata"] != null)
     {
-        <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
-            <strong>Hata:</strong> @TempData["Hata"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+        <div class="alert alert-danger alert-dismissible fade show">
+            @TempData["Hata"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     }
 
-    <!-- Test Veri Seti Yükleme Alanı -->
-    <div class="card shadow-sm mb-4 border-primary">
-        <div class="card-header bg-primary text-white">
-            <h5 class="mb-0">Test Veri Seti Yükle</h5>
-        </div>
-        <div class="card-body">
-            <!-- Dosya yükleme olduğu için enctype="multipart/form-data" kullanılması zorunludur -->
-            <form action="/Admin/VeriSetiYukle" method="post" enctype="multipart/form-data" class="d-flex align-items-center">
-                <input type="file" name="veriSeti" class="form-control me-3" accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel" required>
-                <button type="submit" class="btn btn-success text-nowrap">Veri Setini İçe Aktar</button>
+    <!-- 12 Sütunlu Test Veri Seti Yükleme Kartı -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body py-3">
+            <form asp-action="VeriSetiYukle" method="post" enctype="multipart/form-data" class="row g-2 align-items-center">
+                <div class="col-md-4">
+                    <strong>Resmi Öğrenci Veri Seti (.csv):</strong>
+                    <small class="text-muted d-block">12 sütunlu öğrenci doğrulama veri setini yükleyin</small>
+                </div>
+                <div class="col-md-5">
+                    <input type="file" name="veriSeti" accept=".csv" class="form-control form-control-sm" required />
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-outline-primary btn-sm w-100">CSV Veri Setini Aktar</button>
+                </div>
             </form>
-            <small class="text-muted mt-2 d-block">
-                - Proje dokümanında belirtilen test veri setini (.csv veya .xlsx) buradan sisteme aktarabilirsiniz.
-            </small>
         </div>
     </div>
-    
-    <!-- Başvuru Tablosu -->
-    <div class="card shadow-sm p-4">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h4 class="mb-0">Sistemdeki Tüm Başvurular</h4>
-            <a href="/Admin/Ek17Indir" class="btn btn-success">EK-17 Excel İndir</a>
+
+    <!-- Sekmeler: Tümü / Tamamlandı -->
+    <ul class="nav nav-tabs mb-3">
+        <li class="nav-item">
+            <a class="nav-link @(aktifSekme != "tamamlandi" ? "active fw-semibold" : "")"
+               asp-action="Index" asp-route-sekme="tumu">
+                Tüm Başvurular (@(ViewBag.ToplamSayi ?? Model.Count))
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link @(aktifSekme == "tamamlandi" ? "active fw-semibold" : "")"
+               asp-action="Index" asp-route-sekme="tamamlandi">
+                Tamamlanan Başvurular (@(ViewBag.TamamlananSayisi ?? 0))
+            </a>
+        </li>
+    </ul>
+
+    <!-- Arama ve Filtreleme Formu -->
+    <form asp-action="Index" method="get" class="row g-2 mb-3">
+        <input type="hidden" name="sekme" value="@aktifSekme" />
+        <div class="col-md-4">
+            <input type="text" name="arama" value="@arama" placeholder="Öğrenci No, Ad Soyad veya İşletme ara..." class="form-control" />
         </div>
-        <table class="table table-hover mt-3">
-            <thead class="table-dark">
-                <tr>
-                    <th>Öğrenci No</th>
-                    <th>Ad Soyad</th>
-                    <th>Durum</th>
-                    <th>İşlemler</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach(var item in Model) {
-                    <tr>
-                        <td class="align-middle">@item.OgrenciNo</td>
-                        <td class="align-middle">@item.AdSoyad</td>
-                        <td class="align-middle">
-                            <!-- Dokümana uygun dinamik renkli rozetler -->
-                            @if (item.Statu == "Onaylandı") {
-                                <span class="badge bg-success fs-6">Onaylandı</span>
-                            } else if (item.Statu == "Hatalı / Eksik") {
-                                <span class="badge bg-danger fs-6">Hatalı / Eksik</span>
-                            } else if (item.Statu == "Tamamlandı") {
-                                <span class="badge bg-info text-dark fs-6">Tamamlandı</span>
-                            } else {
-                                <span class="badge bg-warning text-dark fs-6">@item.Statu</span>
-                            }
-                        </td>
-                        <td>
-                            <a href="/Admin/Duzenle/@item.Id" class="btn btn-sm btn-primary">İncele/Düzenle</a>
-                            <!-- Silme işleminde yanlışlığı önlemek için onay penceresi -->
-                            <a href="/Admin/Sil/@item.Id" class="btn btn-sm btn-danger ms-2" onclick="return confirm('Bu başvuruyu silmek istediğinize emin misiniz?');">Sil</a>
-                        </td>
-                    </tr>
+        <div class="col-md-3">
+            <select name="bolum" class="form-select">
+                <option value="">Tüm Bölümler</option>
+                @foreach (var b in bolumler)
+                {
+                    <option value="@b" selected="@(seciliBolum == b)">@b</option>
                 }
-            </tbody>
-        </table>
+            </select>
+        </div>
+        @if (aktifSekme != "tamamlandi")
+        {
+            <div class="col-md-3">
+                <select name="statu" class="form-select">
+                    <option value="">Tüm Statüler</option>
+                    <option value="İnceleniyor" selected="@(seciliStatu == "İnceleniyor")">İnceleniyor</option>
+                    <option value="Düzeltme Gerekli" selected="@(seciliStatu == "Düzeltme Gerekli")">Düzeltme Gerekli</option>
+                    <option value="Reddedildi" selected="@(seciliStatu == "Reddedildi")">Reddedildi</option>
+                    <option value="Tamamlandı" selected="@(seciliStatu == "Tamamlandı")">Tamamlandı</option>
+                </select>
+            </div>
+        }
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary w-100">Filtrele</button>
+            <a asp-action="Index" asp-route-sekme="@aktifSekme" class="btn btn-outline-secondary">Sıfırla</a>
+        </div>
+    </form>
+
+    <!-- Başvuru Tablosu -->
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Öğrenci No</th>
+                        <th>Ad Soyad</th>
+                        <th>Bölüm</th>
+                        <th>İşletme</th>
+                        <th>Tarihler / Gün</th>
+                        <th>Google Form</th>
+                        <th>Statü</th>
+                        <th class="text-end">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="8" class="text-center text-muted py-4">Kriterlere uygun başvuru kaydı bulunamadı.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var item in Model)
+                        {
+                            var rozet = item.Statu switch
+                            {
+                                "Tamamlandı" => "bg-success",
+                                "Reddedildi" or "Düzeltme Gerekli" => "bg-danger",
+                                _ => "bg-warning text-dark"
+                            };
+                            <tr>
+                                <td class="fw-semibold">@item.OgrenciNo</td>
+                                <td>@item.AdSoyad</td>
+                                <td>@item.OkuduguBolum</td>
+                                <td>@item.IsletmeAdi</td>
+                                <td>
+                                    <small>@item.BaslangicTarihi – @item.BitisTarihi</small><br />
+                                    <span class="badge bg-light text-dark border">@item.StajGunSayisi iş günü</span>
+                                </td>
+                                <td>
+                                    @if (item.GoogleFormGonderildiMi)
+                                    {
+                                        <span class="badge bg-success">Aktarıldı</span>
+                                    }
+                                    else if (!string.IsNullOrWhiteSpace(item.GoogleFormUrl))
+                                    {
+                                        <span class="badge bg-secondary">Bekliyor</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td><span class="badge @rozet">@item.Statu</span></td>
+                                <td class="text-end text-nowrap">
+                                    <a asp-action="EvrakIndir" asp-route-id="@item.Id" target="_blank" class="btn btn-sm btn-outline-info">Evrak</a>
+                                    <a asp-action="Duzenle" asp-route-id="@item.Id" class="btn btn-sm btn-primary">İncele / Statü</a>
+                                    <a asp-action="Sil" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger"
+                                       onclick="return confirm('@item.OgrenciNo numaralı öğrencinin kaydını silmek istediğinize emin misiniz?');">Sil</a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>

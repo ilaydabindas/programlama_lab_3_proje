@@ -1,36 +1,105 @@
 @model StajEvrakSistemi.Models.StajBasvurusu
+@{
+    ViewData["Title"] = "Başvuru İnceleme ve Statü Güncelleme";
+}
 
-<div class="container mt-5" style="max-width: 600px;">
-    <div class="card shadow-sm p-4">
-        <h3 class="text-center mb-4">Başvuru İnceleme ve Düzenleme</h3>
-        <form method="post" action="/Admin/Duzenle">
-            <input type="hidden" name="id" value="@Model.Id" />
-            
-            <div class="mb-3">
-                <label class="form-label">Öğrenci Numarası</label>
-                <input type="text" class="form-control" value="@Model.OgrenciNo" disabled />
-            </div>
-            
-            <select name="statu" class="form-select">
-    <option value="İnceleniyor" selected="@(Model.Statu == "İnceleniyor")">İnceleniyor</option>
-    <option value="Hatalı / Eksik" selected="@(Model.Statu == "Hatalı / Eksik")">Hatalı / Eksik</option>
-    <option value="Onaylandı" selected="@(Model.Statu == "Onaylandı" || Model.Statu == "Tamamlandı")">Onaylandı</option>
-</select>
-            
-            <div class="mb-4">
-                <label class="form-label fw-bold">Yüklenen Staj Evrakı</label>
-                <div class="d-grid">
-                    <a href="/Admin/EvrakIndir?ogrenciNo=@Model.OgrenciNo" target="_blank" class="btn btn-outline-info btn-lg">
-                        📄 Evrakı Görüntüle / İndir
-                    </a>
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h3 class="mb-0">Başvuru İnceleme: @Model.AdSoyad (@Model.OgrenciNo)</h3>
+            <small class="text-muted">Mevcut Statü: <strong>@Model.Statu</strong></small>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="EvrakIndir" asp-route-id="@Model.Id" target="_blank" class="btn btn-info text-white">Yüklenen Evrakı Görüntüle / İndir</a>
+            <a asp-action="Index" class="btn btn-outline-secondary">Listeye Dön</a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.OcrRaporu))
+    {
+        <div class="alert alert-info mb-4">
+            <strong>Otomatik Doğrulama ve OCR/HTR Analiz Raporu:</strong><br />
+            <small>@Model.OcrRaporu</small>
+        </div>
+    }
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <div class="card h-100 shadow-sm">
+                <div class="card-header bg-light fw-semibold">Öğrenci Bilgileri</div>
+                <div class="card-body">
+                    <table class="table table-sm table-borderless mb-0">
+                        <tr><th class="w-40">Öğrenci No:</th><td>@Model.OgrenciNo</td></tr>
+                        <tr><th>Ad Soyad:</th><td>@Model.AdSoyad</td></tr>
+                        <tr><th>T.C. / Kimlik:</th><td>@Model.TcKimlik (@Model.Uyruk)</td></tr>
+                        <tr><th>Doğum Tarihi:</th><td>@Model.DogumTarihi</td></tr>
+                        <tr><th>Bölüm / Yıl:</th><td>@Model.OkuduguBolum / @Model.TeslimYili</td></tr>
+                        <tr><th>Önceki Staj:</th><td>@Model.OncekiStajGunSayisi gün</td></tr>
+                        <tr><th>Sağlık Statüsü:</th><td>@Model.SaglikYardimiStatusu</td></tr>
+                        <tr><th>Telefon / E-posta:</th><td>@Model.Telefon / @Model.Eposta</td></tr>
+                        <tr><th>Adres:</th><td>@Model.Adres</td></tr>
+                    </table>
                 </div>
-                <div class="form-text mt-2">Evrak (PDF, Word veya Resim formatında) yeni bir sekmede açılacaktır. İnceledikten sonra yukarıdan onay/red işlemini yapabilirsiniz.</div>
             </div>
-            
-            <div class="d-flex justify-content-between">
-                <a href="/Admin/Index" class="btn btn-secondary">İptal</a>
-                <button type="submit" class="btn btn-success">Değişiklikleri Kaydet</button>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card h-100 shadow-sm">
+                <div class="card-header bg-light fw-semibold">İşletme, Tarih ve İşveren Bilgileri</div>
+                <div class="card-body">
+                    <table class="table table-sm table-borderless mb-0">
+                        <tr><th class="w-40">İşletme Adı:</th><td>@Model.IsletmeAdi (@Model.IsletmeHizmetAlani)</td></tr>
+                        <tr><th>İşletme İletişim:</th><td>@Model.IsletmeTelefon / @Model.IsletmeEposta</td></tr>
+                        <tr><th>İşletme Adresi:</th><td>@Model.IsletmeAdresi</td></tr>
+                        <tr><th>Staj Dönemi:</th><td>@Model.BaslangicTarihi – @Model.BitisTarihi (Teslim: @Model.TeslimTarihi)</td></tr>
+                        <tr><th>İş Günü / Günler:</th><td><strong>@Model.StajGunSayisi gün</strong> (@Model.StajGunleri)</td></tr>
+                        @if (!string.IsNullOrWhiteSpace(Model.DevamEtmedigiGunler))
+                        {
+                            <tr><th>Hariç Günler:</th><td>@Model.DevamEtmedigiGunler</td></tr>
+                        }
+                        <tr><th>Mühendis Sayısı:</th><td>@Model.MuhendisSayisi (@(string.IsNullOrWhiteSpace(Model.MuhendisBolumu) ? "-" : Model.MuhendisBolumu))</td></tr>
+                        <tr><th>İşveren Yetkili:</th><td>@Model.IsverenAdSoyad – @Model.IsverenUnvan (@Model.IsverenTelefon / @Model.IsverenEposta)</td></tr>
+                        <tr>
+                            <th>Google Form:</th>
+                            <td>
+                                <a href="@Model.GoogleFormUrl" target="_blank" rel="noopener">Formu Aç</a>
+                                @(Model.GoogleFormGonderildiMi ? "(Otomatik gönderildi)" : "(Onaylandığında otomatik doldurulacak)")
+                            </td>
+                        </tr>
+                    </table>
+                </div>
             </div>
-        </form>
+        </div>
+    </div>
+
+    <!-- Statü Karar Formu -->
+    <div class="card shadow-sm border-primary">
+        <div class="card-header bg-primary text-white fw-semibold">Yönetici Kararı ve Statü Güncelleme</div>
+        <div class="card-body">
+            <form asp-action="Duzenle" method="post" class="row g-3">
+                <input type="hidden" name="id" value="@Model.Id" />
+
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Yeni Başvuru Statüsü</label>
+                    <select name="statu" class="form-select">
+                        <option value="İnceleniyor" selected="@(Model.Statu == "İnceleniyor")">İnceleniyor</option>
+                        <option value="Düzeltme Gerekli" selected="@(Model.Statu == "Düzeltme Gerekli")">Düzeltme Gerekli</option>
+                        <option value="Reddedildi" selected="@(Model.Statu == "Reddedildi")">Reddedildi</option>
+                        <option value="Tamamlandı" selected="@(Model.Statu == "Tamamlandı")">Onayla ve Tamamla (Tamamlandı)</option>
+                    </select>
+                    <small class="text-muted">Tamamlandı seçildiğinde Google Form otomatik doldurulur ve EK-17 listesine eklenir.</small>
+                </div>
+
+                <div class="col-md-8">
+                    <label class="form-label fw-semibold">Öğrenciye Gösterilecek Açıklama / Düzeltme Notu</label>
+                    <textarea name="hataMesaji" rows="2" class="form-control" placeholder="Düzeltme veya ret durumunda öğrenci ekranında görünecek açıklamayı yazınız...">@Model.HataMesaji</textarea>
+                </div>
+
+                <div class="col-12 d-flex justify-content-end gap-2">
+                    <a asp-action="Index" class="btn btn-secondary">Vazgeç</a>
+                    <button type="submit" class="btn btn-success px-4">Kararı Kaydet</button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>

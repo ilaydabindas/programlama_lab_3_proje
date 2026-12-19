@@ -1,235 +1,348 @@
 @model StajEvrakSistemi.Models.StajBasvurusu
-
 @{
-    ViewData["Title"] = "Staj Evrakı Yükle";
+    ViewData["Title"] = "EK-16 Staj Başvuru Formu";
     var hatalar = ViewBag.DogrulamaHatalari as List<string>;
+    var uyarilar = ViewBag.DogrulamaUyarilari as List<string>;
+    var mevcutGunler = (Model?.StajGunleri ?? "")
+        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    string[] tumGunler = { "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar" };
 }
 
-<div class="container mt-4" style="max-width: 850px;">
-    <div class="card shadow-sm border-primary">
-        <div class="card-header bg-primary text-white text-center">
-            <h4 class="mb-0">Ek-16 Staj Bilgi ve Evrak Formu</h4>
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="mb-0">EK-16 Staj Başvuru ve Kabul Formu</h3>
+        <a asp-action="Index" class="btn btn-outline-secondary">Panele Dön</a>
+    </div>
+
+    @if (hatalar != null && hatalar.Count > 0)
+    {
+        <div class="alert alert-danger">
+            <strong>Başvuru Doğrulama Hataları (Lütfen düzeltip tekrar deneyiniz):</strong>
+            <ul class="mb-0 mt-2">
+                @foreach (var h in hatalar)
+                {
+                    <li>@h</li>
+                }
+            </ul>
         </div>
-        <div class="card-body p-4">
+    }
+    else if (TempData["Hata"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Hata"]</div>
+    }
 
-            @if (hatalar != null && hatalar.Count > 0)
-            {
-                <div class="alert alert-danger">
-                    <h6 class="fw-bold mb-2">Başvuru kaydedilemedi. Lütfen şu eksikleri düzeltin:</h6>
-                    <ul class="mb-0">
-                        @foreach (var h in hatalar)
+    @if (uyarilar != null && uyarilar.Count > 0)
+    {
+        <div class="alert alert-warning">
+            <strong>Bilgilendirme / Uyarılar:</strong>
+            <ul class="mb-0 mt-1">
+                @foreach (var u in uyarilar)
+                {
+                    <li>@u</li>
+                }
+            </ul>
+        </div>
+    }
+
+    @if (ViewBag.OnerilenTeslimTarihi != null)
+    {
+        <div class="alert alert-info">
+            30 gün kuralına göre en geç teslim tarihi: <strong>@ViewBag.OnerilenTeslimTarihi</strong>
+        </div>
+    }
+
+    <form asp-action="EvrakYukle" method="post" enctype="multipart/form-data" class="needs-validation">
+        <!-- 1. ÖĞRENCİ BİLGİLERİ -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white fw-semibold">1. Öğrenci Bilgileri</div>
+            <div class="card-body row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Adı Soyadı *</label>
+                    <input type="text" name="AdSoyad" value="@Model?.AdSoyad" class="form-control" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">T.C. / Yabancı Kimlik No *</label>
+                    <input type="text" name="TcKimlik" value="@Model?.TcKimlik" maxlength="11" class="form-control" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Uyruk *</label>
+                    <select name="Uyruk" class="form-select" required>
+                        <option value="T.C." selected="@(Model?.Uyruk == "T.C." || string.IsNullOrEmpty(Model?.Uyruk))">T.C.</option>
+                        <option value="Yabancı" selected="@(Model?.Uyruk == "Yabancı")">Yabancı</option>
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Doğum Tarihi *</label>
+                    <input type="date" name="DogumTarihi" value="@Model?.DogumTarihi" class="form-control" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Bölümü *</label>
+                    <input type="text" name="OkuduguBolum" value="@(Model?.OkuduguBolum ?? "Yazılım Mühendisliği")" class="form-control" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Teslim / Öğretim Yılı *</label>
+                    <input type="text" name="TeslimYili" value="@(Model?.TeslimYili ?? "2026-2027")" placeholder="Örn: 2026-2027" class="form-control" required />
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">Önceki Staj Gün Sayısı *</label>
+                    <input type="number" name="OncekiStajGunSayisi" value="@(Model?.OncekiStajGunSayisi ?? 0)" min="0" class="form-control" required />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Sağlık Yardım Statüsü (1-6) *</label>
+                    <select name="SaglikYardimiStatusu" class="form-select" required>
+                        <option value="">Seçiniz...</option>
+                        @for (int i = 1; i <= 6; i++)
                         {
-                            <li>@h</li>
+                            <option value="@i" selected="@(Model?.SaglikYardimiStatusu == i.ToString())">@i</option>
                         }
-                    </ul>
+                    </select>
                 </div>
-            }
-            else if (TempData["Hata"] != null)
-            {
-                <div class="alert alert-danger">@TempData["Hata"]</div>
-            }
-
-            <form action="/Ogrenci/EvrakYukle" method="post" enctype="multipart/form-data">
-                <!-- Temel Kimlik Bilgileri -->
-                <h6 class="text-primary fw-bold border-bottom pb-1 mb-3">1. Öğrenci Bilgileri</h6>
-                <div class="row mb-3">
-                    <div class="col-md-6">
-                        <label class="form-label fw-bold">Adınız Soyadınız</label>
-                        <input type="text" name="adSoyad" class="form-control" value="@Model?.AdSoyad" required />
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-bold">TC / Yabancı Kimlik No</label>
-                        <input type="text" name="tcKimlik" class="form-control" value="@Model?.TcKimlik" required maxlength="11" />
-                    </div>
+                <div class="col-md-3">
+                    <label class="form-label">Telefon (+90 5xx xxx xx xx) *</label>
+                    <input type="text" name="Telefon" value="@Model?.Telefon" placeholder="+90 532 111 22 33" class="form-control" required />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">E-Posta *</label>
+                    <input type="email" name="Eposta" value="@Model?.Eposta" class="form-control" required />
                 </div>
 
-                <!-- Demografik ve Akademik Bilgiler -->
-                <div class="row mb-3">
-                    <div class="col-md-4">
-                        <label class="form-label fw-bold">Uyruk</label>
-                        <select name="uyruk" class="form-select" required>
-    <option value="T.C." selected="@(Model?.Uyruk == "T.C." || Model?.Uyruk == "TC")">T.C.</option>
-    <option value="Yabanci" selected="@(Model?.Uyruk == "Yabanci")">Yabancı Uyruklu</option>
-</select>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label fw-bold">Doğum Tarihi</label>
-                        <input type="date" name="dogumTarihi" class="form-control" value="@Model?.DogumTarihi" required />
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label fw-bold">Okuduğu Bölüm</label>
-                        <input type="text" name="OkuduguBolum" class="form-control" placeholder="Bölümünüzü giriniz" value="@Model?.OkuduguBolum" required />
-                    </div>
+                <div class="col-12">
+                    <label class="form-label">İkametgâh Adresi (Mah., Cad./Sok., No, Daire, İlçe/İl) *</label>
+                    <input type="text" name="Adres" value="@Model?.Adres" placeholder="Kabaoğlu Mah., Baki Komşuoğlu Bulvarı, No: 12, Daire: 4, İzmit/Kocaeli" class="form-control" required />
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. STAJ YAPILAN YERİN BİLGİLERİ -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white fw-semibold">2. Staj Yapılan İşletme Bilgileri</div>
+            <div class="card-body row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">İşletme Adı *</label>
+                    <input type="text" name="IsletmeAdi" value="@Model?.IsletmeAdi" class="form-control" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Hizmet Alanı *</label>
+                    <input type="text" name="IsletmeHizmetAlani" value="@Model?.IsletmeHizmetAlani" class="form-control" required />
                 </div>
 
-                <!-- Staj ve Sağlık Bilgileri -->
-                <div class="row mb-3">
-                    <div class="col-md-4">
-                        <label class="form-label fw-bold">Evrak Teslim Yılı</label>
-                        <input type="text" name="teslimYili" class="form-control" placeholder="Örn: 2025-2026 Bahar" value="@Model?.TeslimYili" required />
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label fw-bold">Önceki Staj Gün Sayısı</label>
-                        <input type="number" name="oncekiStajGunSayisi" class="form-control" value="@(Model?.OncekiStajGunSayisi ?? 0)" min="0" required />
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label fw-bold">Sağlık Yardımı Statüsü (1-6)</label>
-                        <select name="SaglikYardimiStatusu" class="form-select" required>
-                            <option value="">Seçiniz...</option>
-                            @for (int i = 1; i <= 6; i++)
-                            {
-                                <option value="@i" selected="@(Model?.SaglikYardimiStatusu == i.ToString())">@i</option>
-                            }
-                        </select>
-                    </div>
+                <div class="col-md-3">
+                    <label class="form-label">İşletme Telefon *</label>
+                    <input type="text" name="IsletmeTelefon" value="@Model?.IsletmeTelefon" placeholder="+90 262 300 40 50" class="form-control" required />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">İşletme Faks</label>
+                    <input type="text" name="IsletmeFax" value="@Model?.IsletmeFax" class="form-control" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">İşletme E-Posta *</label>
+                    <input type="email" name="IsletmeEposta" value="@Model?.IsletmeEposta" class="form-control" required />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Web Sitesi</label>
+                    <input type="text" name="IsletmeWeb" value="@Model?.IsletmeWeb" class="form-control" />
                 </div>
 
-                <!-- Öğrenci İletişim Bilgileri -->
-                <div class="row mb-3">
-                    <div class="col-md-6">
-                        <label class="form-label fw-bold">Telefon Numarası</label>
-                        <input type="text" name="telefon" class="form-control" placeholder="+90 5XX XXX XX XX" value="@Model?.Telefon" required />
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-bold">E-Posta Adresi</label>
-                        <input type="email" name="eposta" class="form-control" value="@Model?.Eposta" required />
-                    </div>
+                <div class="col-12">
+                    <label class="form-label">İşletme Adresi (Mah., Cad./Sok., No, İlçe/İl) *</label>
+                    <input type="text" name="IsletmeAdresi" value="@Model?.IsletmeAdresi" placeholder="Sanayi Mah., Teknoloji Cad., No: 15, Daire: 2, İzmit/Kocaeli" class="form-control" required />
                 </div>
 
-                <div class="mb-4">
-                    <label class="form-label fw-bold">İkametgah (Açık Adres)</label>
-                    <textarea name="adres" class="form-control" rows="2" placeholder="Mahalle, Cadde/Sokak, Bina No, Daire No, İlçe/İl" required>@Model?.Adres</textarea>
+                <div class="col-md-3">
+                    <label class="form-label">Yurtdışı Stajı mı? *</label>
+                    <select name="YurtdisiStajiMi" class="form-select">
+                        <option value="H" selected="@(Model?.YurtdisiStajiMi != "E")">Hayır (H)</option>
+                        <option value="E" selected="@(Model?.YurtdisiStajiMi == "E")">Evet (E)</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Hafta Sonu Çalışılıyor mu? *</label>
+                    <select name="HaftaSonuCalisiliyorMu" class="form-select">
+                        <option value="H" selected="@(Model?.HaftaSonuCalisiliyorMu != "E")">Hayır (H)</option>
+                        <option value="E" selected="@(Model?.HaftaSonuCalisiliyorMu == "E")">Evet (E)</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Ücret Alıyor mu? *</label>
+                    <select name="UcretAliyorMu" class="form-select">
+                        <option value="H" selected="@(Model?.UcretAliyorMu != "E")">Hayır (H)</option>
+                        <option value="E" selected="@(Model?.UcretAliyorMu == "E")">Evet (E)</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Toplam Çalışan Sayısı *</label>
+                    <input type="number" name="CalisanSayisi" value="@(Model?.CalisanSayisi ?? 1)" min="1" class="form-control" required />
                 </div>
 
-                <!-- İşletme Bilgileri -->
-                <h6 class="text-primary fw-bold border-bottom pb-1 mb-3">2. Staj Yapılan İşletme Bilgileri</h6>
-                <div class="row mb-3">
-                    <div class="col-md-6">
-                        <label class="form-label fw-bold">İşletme Adı</label>
-                        <input type="text" name="IsletmeAdi" class="form-control" value="@Model?.IsletmeAdi" required />
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-bold">İşletme E-Posta</label>
-                        <input type="email" name="IsletmeEposta" class="form-control" value="@Model?.IsletmeEposta" required />
-                    </div>
+                <div class="col-md-4">
+                    <label class="form-label">Mühendis Sayısı (En az 1) *</label>
+                    <input type="number" id="muhendisSayisi" name="MuhendisSayisi" value="@(Model?.MuhendisSayisi ?? 1)" min="1" class="form-control" required />
                 </div>
-                <div class="row mb-3">
-                    <div class="col-md-6">
-                        <label class="form-label fw-bold">İşletme Telefon</label>
-                        <input type="text" name="IsletmeTelefon" class="form-control" placeholder="+90 262 303 10 00" value="@Model?.IsletmeTelefon" required />
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-bold">İşletme Faks (İsteğe Bağlı)</label>
-                        <input type="text" name="IsletmeFax" class="form-control" value="@Model?.IsletmeFax" />
-                    </div>
+                <div class="col-md-8" id="muhendisBolumAlani">
+                    <label class="form-label">Mühendis Mezuniyet Bölümü <small class="text-muted">(Mühendis sayısı 5'ten az ise zorunludur)</small></label>
+                    <input type="text" name="MuhendisBolumu" value="@Model?.MuhendisBolumu" placeholder="Örn: Bilgisayar / Yazılım Mühendisliği" class="form-control" />
                 </div>
-                <div class="mb-3">
-                    <label class="form-label fw-bold">İşletme Adresi</label>
-                    <textarea name="IsletmeAdresi" class="form-control" rows="2" placeholder="Örn: Kabaoğlu Mah., Baki Komşuoğlu Bulvarı, No: 12, Daire: 4, İzmit/Kocaeli" required>@Model?.IsletmeAdresi</textarea>
+            </div>
+        </div>
+
+        <!-- 3. STAJ TARİHLERİ VE GÜNLERİ -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white fw-semibold">3. Staj Tarihleri ve Haftalık Çalışma Günleri</div>
+            <div class="card-body row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Staj Başlangıç Tarihi *</label>
+                    <input type="date" name="BaslangicTarihi" value="@Model?.BaslangicTarihi" class="form-control" required />
                 </div>
-                <div class="row mb-4">
-                    <div class="col-md-4">
-                        <label class="form-label fw-bold">Yurtdışı Stajı mı?</label>
-                        <select name="YurtdisiStajiMi" class="form-select">
-                            <option value="H" selected="@(Model?.YurtdisiStajiMi != "E")">Hayır (H)</option>
-                            <option value="E" selected="@(Model?.YurtdisiStajiMi == "E")">Evet (E)</option>
-                        </select>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label fw-bold">Hafta Sonu Çalışılıyor mu?</label>
-                        <select name="HaftaSonuCalisiliyorMu" class="form-select">
-                            <option value="H" selected="@(Model?.HaftaSonuCalisiliyorMu != "E")">Hayır (H)</option>
-                            <option value="E" selected="@(Model?.HaftaSonuCalisiliyorMu == "E")">Evet (E)</option>
-                        </select>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label fw-bold">Ücret Alıyor mu?</label>
-                        <select name="UcretAliyorMu" class="form-select">
-                            <option value="H" selected="@(Model?.UcretAliyorMu != "E")">Hayır (H)</option>
-                            <option value="E" selected="@(Model?.UcretAliyorMu == "E")">Evet (E)</option>
-                        </select>
-                    </div>
+                <div class="col-md-3">
+                    <label class="form-label">Staj Bitiş Tarihi *</label>
+                    <input type="date" name="BitisTarihi" value="@Model?.BitisTarihi" class="form-control" required />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Evrak Teslim Tarihi *</label>
+                    <input type="date" name="TeslimTarihi" value="@(string.IsNullOrEmpty(Model?.TeslimTarihi) ? DateTime.Today.ToString("yyyy-MM-dd") : Model.TeslimTarihi)" class="form-control" required />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Beyan Edilen İş Günü (En az 20) *</label>
+                    <input type="number" name="StajGunSayisi" value="@(Model?.StajGunSayisi > 0 ? Model.StajGunSayisi : 20)" min="20" class="form-control" required />
                 </div>
 
-                <!-- İşveren / Yetkili Bilgileri -->
-                <h6 class="text-primary fw-bold border-bottom pb-1 mb-3">3. İşveren / Yetkili Bilgileri</h6>
-                <div class="row mb-4">
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label fw-bold">İşveren / Yetkili Ad Soyad</label>
-                        <input type="text" name="IsverenAdSoyad" class="form-control" value="@Model?.IsverenAdSoyad" required />
+                <div class="col-12">
+                    <label class="form-label d-block">Haftalık Staj Günleri *</label>
+                    <div class="d-flex flex-wrap gap-3">
+                        @foreach (var gun in tumGunler)
+                        {
+                            bool secili = mevcutGunler.Length == 0
+                                ? (gun != "Cumartesi" && gun != "Pazar")
+                                : mevcutGunler.Contains(gun, StringComparer.OrdinalIgnoreCase);
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="secilenGunler" value="@gun" id="gun_@gun" checked="@secili" />
+                                <label class="form-check-label" for="gun_@gun">@gun</label>
+                            </div>
+                        }
                     </div>
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label fw-bold">Görev / Unvan</label>
-                        <input type="text" name="IsverenUnvan" class="form-control" placeholder="Örn: Yazılım Müdürü" value="@Model?.IsverenUnvan" required />
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. İŞVEREN / YETKİLİ BİLGİLERİ -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white fw-semibold">4. İşveren / Yetkili Bilgileri</div>
+            <div class="card-body row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Yetkili Adı Soyadı *</label>
+                    <input type="text" name="IsverenAdSoyad" value="@Model?.IsverenAdSoyad" class="form-control" required />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Görevi / Unvanı *</label>
+                    <input type="text" name="IsverenUnvan" value="@Model?.IsverenUnvan" class="form-control" required />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Yetkili E-Posta *</label>
+                    <input type="email" name="IsverenEposta" value="@Model?.IsverenEposta" class="form-control" required />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Yetkili Telefon *</label>
+                    <input type="text" name="IsverenTelefon" value="@Model?.IsverenTelefon" placeholder="+90 532 400 50 60" class="form-control" required />
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. GOOGLE FORM URL & EVRAK YÜKLEME -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white fw-semibold">5. Google Form Bağlantısı ve İmzalı/Kaşeli EK-16 Belgesi</div>
+            <div class="card-body row g-3">
+                <div class="col-12">
+                    <label class="form-label">Google Form URL (Herkese açık yanıt linki) *</label>
+                    <div class="input-group">
+                        <input type="url" id="googleFormUrl" name="GoogleFormUrl" value="@Model?.GoogleFormUrl" placeholder="https://docs.google.com/forms/d/e/.../viewform" class="form-control" required />
+                        <button type="button" id="btnUrlKontrol" class="btn btn-outline-primary">Bağlantıyı Doğrula</button>
                     </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-bold">İşveren E-Posta</label>
-                        <input type="email" name="IsverenEposta" class="form-control" value="@Model?.IsverenEposta" required />
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-bold">İşveren Telefon</label>
-                        <input type="text" name="IsverenTelefon" class="form-control" placeholder="+90 5XX XXX XX XX" value="@Model?.IsverenTelefon" required />
-                    </div>
+                    <div id="urlKontrolSonuc" class="form-text mt-1"></div>
                 </div>
 
-                <!-- Staj Tarihleri ve Mühendis Kuralı -->
-                <h6 class="text-primary fw-bold border-bottom pb-1 mb-3">4. Staj Tarihleri ve Evrak</h6>
-                <div class="row mb-3">
-                    <div class="col-md-4">
-                        <label class="form-label fw-bold">Staj Başlangıç</label>
-                        <input type="date" name="baslangicTarihi" class="form-control" value="@Model?.BaslangicTarihi" required />
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label fw-bold">Staj Bitiş</label>
-                        <input type="date" name="bitisTarihi" class="form-control" value="@Model?.BitisTarihi" required />
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label fw-bold">Mühendis Sayısı</label>
-                        <input type="number" name="muhendisSayisi" id="muhendisSayisi" class="form-control" min="1" value="@(Model?.MuhendisSayisi > 0 ? Model?.MuhendisSayisi : "")" required />
-                    </div>
+                <div class="col-12">
+                    <label class="form-label">
+                        EK-16 Staj Başvuru Belgesi (.doc, .docx, .pdf, .jpg, .jpeg, .png)
+                        @(string.IsNullOrEmpty(Model?.DosyaAdi) ? "*" : "(Yeni dosya seçmezseniz mevcut evrak korunur)")
+                    </label>
+                    <input type="file" name="evrakBelgesi" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" class="form-control" @(string.IsNullOrEmpty(Model?.DosyaAdi) ? "required" : "") />
+                    @if (!string.IsNullOrEmpty(Model?.DosyaAdi))
+                    {
+                        <small class="text-success d-block mt-1">Sistemde yüklü mevcut dosya: <strong>@Model.DosyaAdi</strong></small>
+                    }
+                    <small class="text-muted">Not: Belgede işveren kaşe/imzası dolu; öğrenci ve staj danışmanı onay kutuları boş olmalıdır.</small>
                 </div>
+            </div>
+        </div>
 
-                <!-- JS ile Açılacak Gizli Uyarı Kutusu -->
-                <div class="mb-3 p-3 bg-warning text-dark rounded @(Model?.MuhendisSayisi > 0 && Model?.MuhendisSayisi < 5 ? "" : "d-none")" id="muhendisUyarisi">
-                    <label class="form-label fw-bold">Kurumdaki mühendis sayısı 5'in altındadır. Lütfen mühendisin mezun olduğu bölümü giriniz:</label>
-                    <input type="text" name="muhendisBolumu" id="muhendisBolumu" class="form-control" placeholder="Örn: Bilgisayar Mühendisliği" value="@Model?.MuhendisBolumu" @(Model?.MuhendisSayisi > 0 && Model?.MuhendisSayisi < 5 ? "required" : "") />
-                </div>
+        <div class="d-flex justify-content-end gap-2">
+            <a asp-action="Index" class="btn btn-secondary">İptal</a>
+            <button type="submit" class="btn btn-success px-4">Doğrula ve Başvuruyu Gönder</button>
+        </div>
+    </form>
+</div>
 
-                <div class="mb-3">
-                    <label class="form-label fw-bold">Staj Yapılacak Günler</label>
-                    <input type="text" name="stajGunleri" class="form-control" placeholder="Örn: Pazartesi, Salı, Çarşamba, Perşembe, Cuma" value="@Model?.StajGunleri" required />
-                </div>
-
-                <div class="mb-4">
-                    <label class="form-label fw-bold">Google Form URL</label>
-                    <input type="url" name="googleFormUrl" class="form-control" placeholder="https://docs.google.com/forms/..." value="@Model?.GoogleFormUrl" required />
-                </div>
-
-                <div class="mb-4 border p-3 bg-light rounded">
-                    <label class="form-label fw-bold text-danger">Staj Evrakı (Word, PDF, JPEG, PNG)</label>
-                    <input type="file" name="evrakBelgesi" class="form-control" accept=".pdf, .doc, .docx, .jpg, .jpeg, .png" @(Model == null ? "required" : "") />
-                    <small class="text-muted">Eğer sadece form bilgilerini güncelliyorsanız ve yeni evrak yüklemeyecekseniz bu alanı boş bırakabilirsiniz.</small>
-                </div>
-
-                <div class="d-grid gap-2">
-                    <button type="submit" class="btn btn-success btn-lg">Bilgileri Kaydet ve Başvuruyu Gönder</button>
-                    <a href="/Ogrenci/Index" class="btn btn-outline-secondary">İptal</a>
-                </div>
-            </form>
+<!-- Google Form Hata Popup Modal -->
+<div class="modal fade" id="googleFormHataModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-danger">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">Google Form Bağlantı Hatası</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="googleFormModalMesaj">
+                @TempData["GoogleFormPopupHata"]
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Kapat</button>
+            </div>
         </div>
     </div>
 </div>
 
-<script>
-    document.getElementById('muhendisSayisi').addEventListener('input', function () {
-        var uyariKutusu = document.getElementById('muhendisUyarisi');
-        var bolumInput = document.getElementById('muhendisBolumu');
-        if (this.value > 0 && this.value < 5) {
-            uyariKutusu.classList.remove('d-none');
-            bolumInput.required = true;
-        } else {
-            uyariKutusu.classList.add('d-none');
-            bolumInput.required = false;
-        }
-    });
-</script>
+@section Scripts {
+    <script>
+        (function () {
+            const urlInput = document.getElementById('googleFormUrl');
+            const btnKontrol = document.getElementById('btnUrlKontrol');
+            const sonucDiv = document.getElementById('urlKontrolSonuc');
+            const muhInput = document.getElementById('muhendisSayisi');
+            const muhAlan = document.getElementById('muhendisBolumAlani');
+
+            function muhAlanGuncelle() {
+                const sayi = parseInt(muhInput.value || '0', 10);
+                muhAlan.style.opacity = sayi < 5 ? '1' : '0.7';
+            }
+            muhInput.addEventListener('input', muhAlanGuncelle);
+            muhAlanGuncelle();
+
+            btnKontrol.addEventListener('click', async function () {
+                const val = urlInput.value.trim();
+                if (!val) {
+                    sonucDiv.className = 'form-text text-danger';
+                    sonucDiv.textContent = 'Lütfen önce bir Google Form URL giriniz.';
+                    return;
+                }
+                sonucDiv.className = 'form-text text-muted';
+                sonucDiv.textContent = 'Bağlantı kontrol ediliyor...';
+                try {
+                    const resp = await fetch(`/Ogrenci/GoogleFormUrlKontrol?url=${encodeURIComponent(val)}`);
+                    const data = await resp.json();
+                    sonucDiv.className = data.gecerli ? 'form-text text-success fw-semibold' : 'form-text text-danger fw-semibold';
+                    sonucDiv.textContent = data.mesaj;
+                } catch {
+                    sonucDiv.className = 'form-text text-danger';
+                    sonucDiv.textContent = 'Bağlantı kontrolü sırasında ağ hatası oluştu.';
+                }
+            });
+
+            const popupHata = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["GoogleFormPopupHata"]?.ToString() ?? ""));
+            if (popupHata && window.bootstrap) {
+                const modal = new bootstrap.Modal(document.getElementById('googleFormHataModal'));
+                modal.show();
+            }
+        })();
+    </script>
+}

@@ -1,14 +1,33 @@
 @model StajEvrakSistemi.Models.StajBasvurusu
+@{
+    ViewData["Title"] = "Öğrenci Staj Paneli";
+}
 
-<div class="container mt-4" style="max-width: 750px;">
-    
-    <!-- Üst Kısım: Sayfa Başlığı ve Çıkış Butonu -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h4 class="mb-0 fw-bold text-secondary">Öğrenci Paneli</h4>
-        <a href="/Hesap/Cikis" class="btn btn-danger shadow-sm">Çıkış Yap</a>
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h3 class="mb-0">Staj Başvuru Paneli</h3>
+            @if (ViewBag.KullaniciOzeti != null)
+            {
+                <small class="text-muted">@ViewBag.KullaniciOzeti</small>
+            }
+        </div>
+        <div class="d-flex gap-2">
+            @if (Model == null || Model.Statu != "Tamamlandı")
+            {
+                <a asp-action="EvrakYukle" class="btn btn-primary">
+                    @(Model == null ? "Yeni Staj Başvurusu Oluştur" : "Başvuruyu / Evrakı Güncelle")
+                </a>
+            }
+            @if (Model != null && Model.Statu != "Tamamlandı")
+            {
+                <form asp-action="BasvuruSil" method="post" onsubmit="return confirm('Başvurunuzu ve yüklenen evrakı kalıcı olarak silmek istediğinize emin misiniz?');">
+                    <button type="submit" class="btn btn-outline-danger">Başvuruyu Sil</button>
+                </form>
+            }
+        </div>
     </div>
 
-    <!-- Başarı veya Hata Bildirimleri -->
     @if (TempData["Mesaj"] != null)
     {
         <div class="alert alert-success alert-dismissible fade show" role="alert">
@@ -24,176 +43,91 @@
         </div>
     }
 
-    @if (Model != null)
+    @if (Model == null)
     {
-        <!-- Öğrenci daha önce başvuru yaptıysa durum kartı gösterilir -->
         <div class="card shadow-sm border-0">
-            <div class="card-header bg-primary text-white py-3">
-                <h5 class="mb-0">Staj Başvuru Durumunuz</h5>
-            </div>
-            <div class="card-body p-4">
-                
-                <!-- Dokümana Uygun Başvuru Statüsü -->
-                <div class="d-flex align-items-center mb-4 pb-3 border-bottom">
-                    <strong class="me-3 fs-5">Durum:</strong>
-                    @if (Model.Statu == "Onaylandı")
-                    {
-                        <span class="badge bg-success fs-6 px-3 py-2">Onaylandı</span>
-                    }
-                    else if (Model.Statu == "Hatalı / Eksik" || Model.Statu == "Reddedildi")
-                    {
-                        <span class="badge bg-danger fs-6 px-3 py-2">Hatalı / Eksik</span>
-                    }
-                    else if (Model.Statu == "Tamamlandı")
-                    {
-                        <span class="badge bg-info text-dark fs-6 px-3 py-2">Tamamlandı</span>
-                    }
-                    else
-                    {
-                        <span class="badge bg-warning text-dark fs-6 px-3 py-2">@Model.Statu</span>
-                    }
-                </div>
-
-                <!-- 1. Öğrenci ve Staj Bilgileri -->
-                <h6 class="fw-bold mb-3 text-primary border-bottom pb-1">1. Öğrenci Bilgileri</h6>
-                
-                <div class="row mb-2">
-                    <div class="col-sm-4 fw-bold">Öğrenci Numarası:</div><div class="col-sm-8">@Model.OgrenciNo</div>
-                </div>
-                <div class="row mb-2">
-                    <div class="col-sm-4 fw-bold">Ad Soyad:</div><div class="col-sm-8">@Model.AdSoyad</div>
-                </div>
-                <div class="row mb-2">
-                    <div class="col-sm-4 fw-bold">TC Kimlik No:</div><div class="col-sm-8">@Model.TcKimlik</div>
-                </div>
-                <div class="row mb-2">
-                    <div class="col-sm-4 fw-bold">Uyruk / Doğum Trh:</div><div class="col-sm-8">@Model.Uyruk / @Model.DogumTarihi</div>
-                </div>
-                <div class="row mb-2">
-                    <div class="col-sm-4 fw-bold">Okuduğu Bölüm:</div><div class="col-sm-8">@Model.OkuduguBolum</div>
-                </div>
-                <div class="row mb-2">
-                    <div class="col-sm-4 fw-bold">İletişim:</div><div class="col-sm-8">@Model.Telefon <br/> @Model.Eposta</div>
-                </div>
-                <div class="row mb-2">
-                    <div class="col-sm-4 fw-bold">Açık Adres:</div><div class="col-sm-8">@Model.Adres</div>
-                </div>
-                <div class="row mb-2">
-                    <div class="col-sm-4 fw-bold">Evrak Teslim Yılı:</div><div class="col-sm-8">@Model.TeslimYili</div>
-                </div>
-                <div class="row mb-2">
-                    <div class="col-sm-4 fw-bold">Önceki Staj (Gün):</div><div class="col-sm-8">@Model.OncekiStajGunSayisi</div>
-                </div>
-                <div class="row mb-3">
-                    <div class="col-sm-4 fw-bold">Sağlık Yardımı:</div><div class="col-sm-8">@Model.SaglikYardimiStatusu</div>
-                </div>
-
-                <!-- 2. İşletme Bilgileri -->
-                <h6 class="fw-bold mb-3 mt-4 text-primary border-bottom pb-1">2. İşletme Bilgileri</h6>
-
-                <div class="row mb-2">
-                    <div class="col-sm-4 fw-bold">İşletme Adı:</div><div class="col-sm-8">@Model.IsletmeAdi</div>
-                </div>
-                <div class="row mb-2">
-                    <div class="col-sm-4 fw-bold">İşletme İletişim:</div>
-                    <div class="col-sm-8">
-                        @Model.IsletmeTelefon <br/>
-                        @Model.IsletmeEposta
-                        @if (!string.IsNullOrWhiteSpace(Model.IsletmeFax))
-                        {
-                            <br/><span>Faks: @Model.IsletmeFax</span>
-                        }
-                    </div>
-                </div>
-                <div class="row mb-2">
-                    <div class="col-sm-4 fw-bold">İşletme Adresi:</div><div class="col-sm-8">@Model.IsletmeAdresi</div>
-                </div>
-                <div class="row mb-3">
-                    <div class="col-sm-4 fw-bold">Yurtdışı / Hafta Sonu / Ücret:</div>
-                    <div class="col-sm-8">@Model.YurtdisiStajiMi / @Model.HaftaSonuCalisiliyorMu / @Model.UcretAliyorMu</div>
-                </div>
-
-                <!-- 3. İşveren / Yetkili Bilgileri -->
-                <h6 class="fw-bold mb-3 mt-4 text-primary border-bottom pb-1">3. İşveren / Yetkili Bilgileri</h6>
-
-                <div class="row mb-2">
-                    <div class="col-sm-4 fw-bold">Ad Soyad / Unvan:</div><div class="col-sm-8">@Model.IsverenAdSoyad (@Model.IsverenUnvan)</div>
-                </div>
-                <div class="row mb-3">
-                    <div class="col-sm-4 fw-bold">İletişim:</div><div class="col-sm-8">@Model.IsverenTelefon <br/> @Model.IsverenEposta</div>
-                </div>
-
-                <!-- 4. Staj Detayları -->
-                <h6 class="fw-bold mb-3 mt-4 text-primary border-bottom pb-1">4. Staj Tarihleri ve Bağlantı</h6>
-
-                <div class="row mb-2">
-                    <div class="col-sm-4 fw-bold">Staj Tarihleri:</div><div class="col-sm-8">@Model.BaslangicTarihi - @Model.BitisTarihi</div>
-                </div>
-                <div class="row mb-2">
-                    <div class="col-sm-4 fw-bold">Hesaplanan İş Günü:</div><div class="col-sm-8">@Model.StajGunSayisi gün</div>
-                </div>
-                <div class="row mb-2">
-                    <div class="col-sm-4 fw-bold">Staj Günleri:</div><div class="col-sm-8">@Model.StajGunleri</div>
-                </div>
-                <div class="row mb-2">
-                    <div class="col-sm-4 fw-bold">Mühendis Sayısı:</div>
-                    <div class="col-sm-8">
-                        @Model.MuhendisSayisi 
-                        @(Model.MuhendisSayisi < 5 && !string.IsNullOrEmpty(Model.MuhendisBolumu) ? $" ({Model.MuhendisBolumu})" : "")
-                    </div>
-                </div>
-                @if (!string.IsNullOrWhiteSpace(Model.GoogleFormUrl))
-                {
-                    <div class="row mb-3">
-                        <div class="col-sm-4 fw-bold">Google Form URL:</div>
-                        <div class="col-sm-8 text-break">
-                            <a href="@Model.GoogleFormUrl" target="_blank" rel="noopener noreferrer">@Model.GoogleFormUrl</a>
-                        </div>
-                    </div>
-                }
-
-                <!-- ALT BİLGİLENDİRMELER -->
-                @if (Model.Statu == "İnceleniyor" || Model.Statu == "Bekliyor")
-                {
-                    <div class="alert alert-info mt-3 mb-0">
-                        Başvurunuz komisyon tarafından incelenmektedir. Durum güncellendiğinde bu ekrandan takip edebilirsiniz.
-                    </div>
-                }
-                else if (Model.Statu == "Hatalı / Eksik" || Model.Statu == "Reddedildi")
-                {
-                    <div class="alert alert-danger border-danger mt-3 mb-0">
-                        <h6 class="alert-heading fw-bold">Başvurunuz Hatalı / Eksik</h6>
-                        <p class="mb-3">Staj evrakınızda eksiklik veya hata tespit edilmiştir. Lütfen bilgilerinizi ve evrakınızı güncelleyerek tekrar gönderiniz.</p>
-                        
-                        <a href="/Ogrenci/EvrakYukle" class="btn btn-danger w-100 fw-bold">Evrakları ve Bilgileri Tekrar Yükle</a>
-                    </div>
-                }
-
-                @if (Model.Statu != "Tamamlandı" && Model.Statu != "Hatalı / Eksik" && Model.Statu != "Reddedildi")
-                {
-                    <div class="mt-4">
-                        <a href="/Ogrenci/EvrakYukle" class="btn btn-warning">
-                            Başvuruyu Güncelle
-                        </a>
-                        <small class="d-block text-muted mt-2">
-                            - Başvurunuz "Tamamlandı" statüsüne geçene kadar bilgilerinizi düzeltip yeni evrak yükleyebilirsiniz.
-                        </small>
-                    </div>
-                }
+            <div class="card-body text-center py-5">
+                <h5 class="mb-2">Henüz oluşturulmuş bir staj başvurunuz bulunmuyor.</h5>
+                <p class="text-muted mb-4">EK-16 Staj Başvuru ve Kabul Formunuzu yükleyip bilgilerinizi doldurarak başvurunuzu başlatabilirsiniz.</p>
+                <a asp-action="EvrakYukle" class="btn btn-primary px-4">Başvuru Formuna Git</a>
             </div>
         </div>
     }
     else
     {
-        <!-- Başvurusu bulunmayan öğrenciye gösterilen ekran -->
-        <div class="card shadow-sm border-0 mt-5">
-            <div class="card-body p-5 text-center">
-                <h5 class="text-secondary mb-4">Sistemde kayıtlı bir staj başvurunuz bulunmamaktadır.</h5>
-                <p class="text-muted mb-4">Staj sürecinizi başlatmak için Ek-16 bilgilerinizi doldurmalı ve evrakınızı yüklemelisiniz.</p>
-                
-                <a href="/Ogrenci/EvrakYukle" class="btn btn-primary btn-lg px-4 shadow">
-                    Yeni Staj Başvurusu Yap (Evrak Yükle)
-                </a>
+        var rozetSinifi = Model.Statu switch
+        {
+            "Tamamlandı" => "bg-success",
+            "Reddedildi" or "Düzeltme Gerekli" => "bg-danger",
+            _ => "bg-warning text-dark"
+        };
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center bg-light">
+                <div>
+                    <strong>Başvuru Özeti:</strong> @(ViewBag.BasvuruOzeti ?? $"{Model.OgrenciNo} - {Model.AdSoyad}")
+                </div>
+                <span class="badge @rozetSinifi fs-6">@Model.Statu</span>
+            </div>
+            <div class="card-body">
+                @if (Model.Statu == "Tamamlandı")
+                {
+                    <div class="alert alert-success mb-3">
+                        Başvurunuz onaylanarak <strong>Tamamlandı</strong> statüsüne alınmıştır. Bu aşamadan sonra belge veya form üzerinde değişiklik yapılamaz.
+                    </div>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.HataMesaji))
+                {
+                    <div class="alert alert-danger mb-3">
+                        <strong>Yönetici Notu / Düzeltme Sebebi:</strong> @Model.HataMesaji
+                    </div>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.OcrRaporu))
+                {
+                    <div class="alert alert-info mb-4">
+                        <strong>Sistem Belge Analiz Raporu:</strong><br />
+                        <small>@Model.OcrRaporu</small>
+                    </div>
+                }
+
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <h6 class="text-primary border-bottom pb-2">1. Öğrenci Bilgileri</h6>
+                        <table class="table table-sm table-borderless mb-0">
+                            <tr><th class="w-40">Öğrenci No:</th><td>@Model.OgrenciNo</td></tr>
+                            <tr><th>Ad Soyad:</th><td>@Model.AdSoyad</td></tr>
+                            <tr><th>T.C. / Kimlik No:</th><td>@Model.TcKimlik (@Model.Uyruk)</td></tr>
+                            <tr><th>Doğum Tarihi:</th><td>@Model.DogumTarihi</td></tr>
+                            <tr><th>Bölüm:</th><td>@Model.OkuduguBolum</td></tr>
+                            <tr><th>Öğretim Yılı:</th><td>@Model.TeslimYili</td></tr>
+                            <tr><th>Önceki Staj Günü:</th><td>@Model.OncekiStajGunSayisi gün</td></tr>
+                            <tr><th>Sağlık Statüsü:</th><td>@Model.SaglikYardimiStatusu</td></tr>
+                            <tr><th>Telefon / E-posta:</th><td>@Model.Telefon / @Model.Eposta</td></tr>
+                            <tr><th>Adres:</th><td>@Model.Adres</td></tr>
+                        </table>
+                    </div>
+
+                    <div class="col-md-6">
+                        <h6 class="text-primary border-bottom pb-2">2. İşletme, Tarih ve İşveren Bilgileri</h6>
+                        <table class="table table-sm table-borderless mb-0">
+                            <tr><th class="w-40">İşletme Adı:</th><td>@Model.IsletmeAdi</td></tr>
+                            <tr><th>Hizmet Alanı:</th><td>@Model.IsletmeHizmetAlani</td></tr>
+                            <tr><th>İşletme İletişim:</th><td>@Model.IsletmeTelefon / @Model.IsletmeEposta</td></tr>
+                            <tr><th>İşletme Adresi:</th><td>@Model.IsletmeAdresi</td></tr>
+                            <tr><th>Staj Tarihleri:</th><td>@Model.BaslangicTarihi – @Model.BitisTarihi</td></tr>
+                            <tr><th>Teslim Tarihi:</th><td>@Model.TeslimTarihi</td></tr>
+                            <tr><th>Net İş Günü:</th><td><strong>@Model.StajGunSayisi gün</strong> (@Model.StajGunleri)</td></tr>
+                            @if (!string.IsNullOrWhiteSpace(Model.DevamEtmedigiGunler))
+                            {
+                                <tr><th>Hariç Günler:</th><td class="text-muted">@Model.DevamEtmedigiGunler</td></tr>
+                            }
+                            <tr><th>Mühendis / Çalışan:</th><td>@Model.MuhendisSayisi mühendis (@(string.IsNullOrWhiteSpace(Model.MuhendisBolumu) ? "5+ mühendis" : Model.MuhendisBolumu)) / @Model.CalisanSayisi çalışan</td></tr>
+                            <tr><th>Yurtdışı / H.Sonu / Ücret:</th><td>@Model.YurtdisiStajiMi / @Model.HaftaSonuCalisiliyorMu / @Model.UcretAliyorMu</td></tr>
+                            <tr><th>İşveren Yetkili:</th><td>@Model.IsverenAdSoyad (@Model.IsverenUnvan)</td></tr>
+                            <tr><th>Google Form:</th><td><a href="@Model.GoogleFormUrl" target="_blank" rel="noopener">Form Bağlantısını Aç</a></td></tr>
+                        </table>
+                    </div>
+                </div>
             </div>
         </div>
     }
