@@ -51,6 +51,8 @@ public class OgrenciController : Controller
     [HttpGet]
     public IActionResult EvrakYukle()
     {
+        TempData.Remove("Hata");
+
         var ogrenciNo = HttpContext.Session.GetString("KullaniciAdi") ?? string.Empty;
         StajBasvurusu? mevcutBasvuru = null;
 
@@ -314,6 +316,7 @@ public class OgrenciController : Controller
             }
         }
 
+        TempData.Remove("Hata");
         TempData["Mesaj"] = $"Staj bilgi formunuz ve evrakınız başarıyla sisteme kaydedildi. {analizRaporu}";
         return RedirectToAction("Index");
     }
