@@ -181,7 +181,11 @@ public class HesapController : Controller
         ekle.Parameters.AddWithValue("@s", yeniOgrenci.SifreHash);
         ekle.Parameters.AddWithValue("@rol", yeniOgrenci.Rol);
         ekle.ExecuteNonQuery();
-
+        using (var kilitTemizle = new SqliteCommand("DELETE FROM GirisKilitleri WHERE KullaniciAdi=@k", baglanti))
+        {
+            kilitTemizle.Parameters.AddWithValue("@k", yeniOgrenci.KullaniciAdi);
+            kilitTemizle.ExecuteNonQuery();
+        }
         TempData["Mesaj"] = $"Kaydınız oluşturuldu! ({yeniOgrenci.OzetBilgiGetir()})";
         return RedirectToAction("Giris");
     }

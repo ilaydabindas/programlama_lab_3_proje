@@ -113,7 +113,7 @@ public static class DogrulamaMotoru
             bool formUyusuyor = DegerlerEsitMi(etiket, girilen, beklenen);
             if (!formUyusuyor)
             {
-                sonuc.Hatalar.Add($"{etiket} uyuşmuyor. (Girilen: '{girilen}' | Kayıtlı Veri: '{beklenen}')");
+                sonuc.Hatalar.Add($"{etiket} uyuşmuyor.");
                 continue;
             }
 
